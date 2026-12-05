@@ -1,0 +1,21 @@
+# Rust build output
+target/
+**/target/
+
+# Binaries and release artifacts: never commit them, upload to GitHub Releases instead
+*.exe
+*.pdb
+*.dll
+*.zip
+*.7z
+release/
+bin/
+SHA256SUMS.txt
+
+# Python / editor noise
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

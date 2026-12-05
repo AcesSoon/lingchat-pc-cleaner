@@ -1,0 +1,3 @@
+# 在 Linux 上交叉編譯 Windows 版用（Windows 本機直接 cargo build --release 不需要這個）
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"

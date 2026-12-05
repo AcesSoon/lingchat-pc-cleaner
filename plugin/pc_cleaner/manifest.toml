@@ -1,0 +1,53 @@
+id = "pc_cleaner"
+name = "電腦清理"
+description = "掃描並清理電腦上的垃圾檔案（暫存、縮圖快取、瀏覽器快取、資源回收筒等）。掃描只讀；清理前一定先問玩家，宿主也會彈窗確認。"
+version = "0.2.0"
+author = "pc_cleaner contributors"
+
+# 助手 pc-cleaner.exe 的完整路徑。檔名必須是 pc-cleaner.exe。
+[[config]]
+key = "helper_path"
+label = "pc-cleaner.exe 的完整路徑"
+kind = "string"
+required = true
+hint = "例如 D:\\Tools\\pc-cleaner\\pc-cleaner.exe\n路徑不能含 \" % ^ & | < > 這幾個符號。"
+
+# 可選：LingChat 的 data 資料夾，會當作「絕對不碰」的排除目錄傳給助手。
+[[config]]
+key = "lingchat_data_dir"
+label = "LingChat 的 data 資料夾（可選，建議填）"
+kind = "string"
+required = false
+hint = "例如 D:\\LingChat\\data\n助手本來就會略過 game_data / vector_index / game_database.db，填了更保險。"
+
+[[tools]]
+name = "pc_cleaner_scan"
+description = "掃描這台電腦可以清理的垃圾檔案：使用者暫存、Windows 暫存、縮圖快取、Windows Update 下載暫存、資源回收筒、Chrome/Edge/Firefox 的快取，回報每一類佔多少空間和 scan_id。只讀，不會刪除任何東西。玩家說要清電腦、看垃圾檔案佔多少時先用這個；要真的清理必須另外用 pc_cleaner_clean，而且要先問玩家。"
+examples = [
+  "幫我清一下電腦",
+  "電腦是不是該清理了？",
+  "看看暫存檔佔了多少空間",
+  "掃描一下有沒有垃圾檔案",
+  "Chrome 的快取現在有多大",
+  "資源回收筒現在佔多少",
+  "看看能釋放多少硬碟空間",
+  "電腦變慢了，檢查一下有沒有垃圾檔案",
+]
+timeout_ms = 120000
+script = "main.py"
+parameters = '{ "type":"object", "properties":{ "categories":{ "type":"array", "description":"只掃這些類別；不填就掃全部。", "items":{ "type":"string", "enum":["user_temp","win_temp","thumb_cache","wu_download","recycle_bin","chrome_cache","edge_cache","firefox_cache"] } } }, "additionalProperties":false }'
+
+[[tools]]
+name = "pc_cleaner_clean"
+description = "刪除 pc_cleaner_scan 掃到的垃圾檔案。規則（一定要遵守）：1) 先用 pc_cleaner_scan，拿它回傳的 scan_id（30 分鐘內有效）。2) 呼叫前先把要清的類別和各自大小列給玩家，玩家明確說「好／清吧」才可以；玩家沒同意就不要呼叫。3) 資源回收筒（清了就救不回來）、Windows 暫存、Windows Update 下載暫存，每一項都要單獨再問一次，玩家同意了才把對應的 confirm_recycle_bin / confirm_win_temp / confirm_wu_download 設成 true。4) Windows 暫存和 Windows Update 下載暫存要管理員權限，要跟其他類別分開呼叫。5) 不確定時先用 dry_run=true 試跑，什麼都不會刪，只列出會刪什麼。真的刪除時 user_confirmed 必須是 true。宿主還會再彈窗讓玩家確認一次。瀏覽器開著時它的快取會被拒絕，請玩家先關掉。"
+examples = [
+  "好，把暫存跟縮圖快取清掉",
+  "先試跑看看會刪什麼",
+  "只清縮圖快取就好",
+  "Chrome 我關了，清它的快取",
+  "資源回收筒也清空，我確定",
+  "Windows 暫存也清，我同意用管理員權限",
+]
+timeout_ms = 120000
+script = "main.py"
+parameters = '{ "type":"object", "properties":{ "scan_id":{ "type":"string", "description":"pc_cleaner_scan 回傳的 scan_id，30 分鐘內有效。" }, "categories":{ "type":"array", "minItems":1, "description":"玩家明確同意要清的類別；必填，沒有「全部」。", "items":{ "type":"string", "enum":["user_temp","win_temp","thumb_cache","wu_download","recycle_bin","chrome_cache","edge_cache","firefox_cache"] } }, "dry_run":{ "type":"boolean", "description":"true＝只試跑、列出會刪什麼，不刪任何東西。" }, "user_confirmed":{ "type":"boolean", "description":"玩家看過類別和大小、明確說好之後才設成 true。真的刪除（dry_run 不是 true）時必須是 true。" }, "confirm_recycle_bin":{ "type":"boolean", "description":"玩家單獨確認過「清空資源回收筒」才設成 true。" }, "confirm_win_temp":{ "type":"boolean", "description":"玩家單獨確認過「清 Windows 暫存（要管理員權限）」才設成 true。" }, "confirm_wu_download":{ "type":"boolean", "description":"玩家單獨確認過「清 Windows Update 下載暫存（要管理員權限）」才設成 true。" } }, "required":["scan_id","categories"], "additionalProperties":false }'

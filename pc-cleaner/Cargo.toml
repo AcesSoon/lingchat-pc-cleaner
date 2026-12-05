@@ -1,0 +1,16 @@
+[package]
+name = "pc-cleaner"
+version = "0.2.0"
+edition = "2021"
+description = "LingChat pc_cleaner helper: scan whitelisted junk locations, then clean them only with a fresh scan_id and explicit categories."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+strip = true
+lto = true
+codegen-units = 1
+panic = "abort"
